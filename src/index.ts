@@ -15,7 +15,8 @@ const telegramToken = process.env.TELEGRAM_BOT_TOKEN!;
 
 const bot = new TelegramBot(telegramToken, { polling: true });
 
-let chat: ChatSession | null = null;
+// One chat session per Telegram chat, so users never see each other's history.
+const chats = new Map<number, ChatSession>();
 
 async function mediaToGenerativePart(fileLink: string, mimeType: string) {
   try {
@@ -38,12 +39,14 @@ async function run(
   try {
     const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
+    let chat = chats.get(chatId);
     if (!chat) {
       chat = model.startChat({
         generationConfig: {
           maxOutputTokens: 500,
         },
       });
+      chats.set(chatId, chat);
     }
 
     let prompt: any[] = [message];
